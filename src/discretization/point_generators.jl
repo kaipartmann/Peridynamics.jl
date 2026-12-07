@@ -306,7 +306,7 @@ function round_cylinder(diameter::Real, height::Real, ΔX0::Real; center=(0, 0, 
         a += n_points_per_layer
     end
     volumes = zeros(n_points)
-    volumes .= 2 * π * radius^2 * height / n_points
+    volumes .= π * radius^2 * height / n_points
     return coordinates, volumes
 end
 
