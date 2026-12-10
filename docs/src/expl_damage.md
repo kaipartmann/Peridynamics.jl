@@ -1,52 +1,46 @@
 # [Damage in peridynamics formulations](@id expl_dmg)
 
-For damage simulations with peridynamics, some slight extensions to the material formulations need to be made.
+In peridynamics, fracture is modeled with breaking bonds [Silling2005](@cite).
+A bond breaks irreversibly once its bond strain exceeds the *critical bond strain*.
+A broken bond carries no force anymore, which creates a crack surface.
 
 ## Bond-based formulation
 
-In bond-based peridynamics, the pairwise force function is expanded by the factor $d^{ij}$, which states whether the bond between points $i$ and $j$ is intact ($d^{ij}=1$) or damaged ($d^{ij}=0$).
-Therefore the pairwise force function reads
+The pairwise force function is multiplied by the *bond failure function* $d_b$, which is $d_b=1$ if the bond between $\boldsymbol{X}$ and $\boldsymbol{X}'$ is intact and $d_b=0$ if it is broken:
 ```math
- \boldsymbol{f} = d^{ij} \, c \, \varepsilon^{ij} \, \boldsymbol{n} 
+ \boldsymbol{f} = d_b \, C_b \, \varepsilon_b \, \boldsymbol{n}
 ```
-with the bond failure quantity $d^{ij} \in \{0;1\}$.
 
 ## State-based formulation
 
-In all state-based peridynamic formulations, damage is introduced by using a failure considering influence function:
+The kernel function $\omega$ is replaced by the damaged kernel function in all quantities, so that broken bonds are no longer taken into account:
 ```math
- \omega_d = d^{ij} \, \omega
+ \omega_d = d_b \, \omega
 ```
-with the bond failure quantity $d^{ij} \in \{0;1\}$.
 
 
 ## Continuum-kinematics-inspired formulation
 
-For continuum-kinematics-inspired peridynamics there are three different bond failure factors, one for each kind of interaction.
-For one-neighbor interactions it is similar to the failure in the bond-based formulation. Here the internal force density due to one-neighbor interactions is
+There is one failure function for each type of interaction.
+One-neighbor interactions are the bonds, so the bond failure function $d_b$ is used:
 ```math
-    \boldsymbol{b}_1^{{\mathrm{int}},i} = \int_{\mathcal{H}_1^i} d^{ij} C_1 \left( \frac{l^{ij}}{L^{ij}} - 1 \right) \frac{\boldsymbol{\Delta x}^{ij}}{l^{ij}} \; \mathrm{d} V_1^i
+    \bar{\boldsymbol{B}}_{\mathrm{int}}^{|} = \int_{\mathcal{H}^{|}(\boldsymbol{X})} d_b C_1 \left( \frac{l^{|}}{L^{|}} - 1 \right) \frac{\boldsymbol{\Delta x}^{|}}{l^{|}} \; \mathrm{d}\hat{V}^{|}
 ```
-with the bond failure quantity $d^{ij} \in \{0;1\}$.
-
-In two-neighbor interactions a factor describing the failure of the considered area element is included:
+A two-neighbor interaction fails if one of its two bonds is broken, which is described by the two-neighbor failure function $d^{||}$:
 ```math
-    \boldsymbol{b}_{2}^{\mathrm{int}, \, i} = 
-2 \, C_2 \int_{\mathcal{H}_2^i} d^{ijk} \left( \frac{a^{ijk}}{A^{ijk}} - 1 \right)
-\frac{\boldsymbol{\Delta x}^{ik} \times \boldsymbol{a}^{ijk}}{a^{ijk}} \; \mathrm{d} V_2^i 
+    \bar{\boldsymbol{B}}_{\mathrm{int}}^{||} =
+2 \, C_2 \int_{\mathcal{H}^{||}(\boldsymbol{X})} d^{||} \left( \frac{a^{||}}{A^{||}} - 1 \right)
+\frac{\boldsymbol{\Delta x}^{||} \times \boldsymbol{a}^{||}}{a^{||}} \; \mathrm{d}\hat{V}^{||}
 ```
-with the two-neighbor interaction failure quantity $d^{ijk} \in \{0;1\}$.
-
-For three-neighbor interactions the internal force density eventually reads
+Accordingly, a three-neighbor interaction fails if one of its three bonds is broken, described by the three-neighbor failure function $d^{|||}$:
 ```math
-\boldsymbol{b}_{3}^{\mathrm{int}, \, i} = 
-3 \, C_3 \int_{\mathcal{H}_3^i} d^{ijkl} \left( \frac{\left|{v^{ijkl}}\right|}{\left|{V^{ijkl}}\right|} - 1 \right)
-\frac{\left(\boldsymbol{\Delta x}^{ik} \times \boldsymbol{\Delta x}^{il}\right) v^{ijkl}}{\left|{v^{ijkl}}\right|} \; \mathrm{d} V_3^i
+\bar{\boldsymbol{B}}_{\mathrm{int}}^{|||} =
+3 \, C_3 \int_{\mathcal{H}^{|||}(\boldsymbol{X})} d^{|||} \left( \frac{\left|{v^{|||}}\right|}{\left|{V^{|||}}\right|} - 1 \right)
+\frac{\left(\boldsymbol{\Delta x}^{||} \times \boldsymbol{\Delta x}^{|||}\right) v^{|||}}{\left|{v^{|||}}\right|} \; \mathrm{d}\hat{V}^{|||}
 ```
-with the three-neighbor interaction failure quantity $d^{ijkl} \in \{0;1\}$.
 
-| Size | Symbol |      Unit |
+| Quantity | Symbol |      Unit |
 |:--------|:-------------|:------------|
-| Bond failure quantity |      $d^{ij} \in \{0;1\}$      | $[-]$ |
-| Two-neighbor interaction failure quantity |      $d^{ijk} \in \{0;1\}$      | $[-]$ |
-| Three-neighbor interaction failure quantity |      $d^{ijkl} \in \{0;1\}$      | $[-]$ |
+| Bond failure function |      $d_b \in \{0;1\}$      | $[-]$ |
+| Two-neighbor failure function |      $d^{\vert\vert} \in \{0;1\}$      | $[-]$ |
+| Three-neighbor failure function |      $d^{\vert\vert\vert} \in \{0;1\}$      | $[-]$ |
