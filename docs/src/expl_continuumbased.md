@@ -1,16 +1,18 @@
 # [Continuum-kinematics-inspired peridynamics](@id expl_cki)
 
-Continuum-kinematics-inspired peridynamics (CPD) is a formulation that is supposed to deliver more freedom in specifying material parameters.
-The internal force density is calculated as the sum of three types of point interactions which are one-, two- and three-neighbor interactions [Javili2019](@cite):
+Continuum-kinematics-inspired peridynamics gives more freedom in specifying material parameters [Javili2019](@cite).
+Besides the bonds, a point also interacts with two and three of its neighbors at once.
+These one-, two- and three-neighbor interactions describe line, area and volume elements.
+The internal body force density is the sum of all three types of interactions [Javili2019](@cite):
 
 ```math
-\boldsymbol{b}^{\mathrm{int},i} = \boldsymbol{b}_1^{\mathrm{int},i} + \boldsymbol{b}_2^{\mathrm{int},i} + \boldsymbol{b}_3^{\mathrm{int},i} \; .
-``` 
+\bar{\boldsymbol{B}}_{\mathrm{int}} = \bar{\boldsymbol{B}}_{\mathrm{int}}^{|} + \bar{\boldsymbol{B}}_{\mathrm{int}}^{||} + \bar{\boldsymbol{B}}_{\mathrm{int}}^{|||} \; .
+```
 
-| Size | Symbol |      Unit |
+| Quantity | Symbol |      Unit |
 |:--------|:-------------|:------------|
-| Internal force density | $\boldsymbol{b}^{\mathrm{int},i}$ | $\left[\frac{\mathrm{kg}}{\mathrm{m}^2\mathrm{s}^2}\right]$ |
-| Force density shares due to one-, two- & three-neighbor interactions | $\boldsymbol{b}_1^{\mathrm{int},i}$ , $\boldsymbol{b}_2^{\mathrm{int},i}$ , $\boldsymbol{b}_3^{\mathrm{int},i}$ | $\left[\frac{\mathrm{kg}}{\mathrm{m}^2\mathrm{s}^2}\right]$ |
+| Internal body force density | $\bar{\boldsymbol{B}}_{\mathrm{int}}$ | $\left[\frac{\mathrm{kg}}{\mathrm{m}^2\mathrm{s}^2}\right]$ |
+| Contributions of one-, two- and three-neighbor interactions | $\bar{\boldsymbol{B}}_{\mathrm{int}}^{\vert}$ , $\bar{\boldsymbol{B}}_{\mathrm{int}}^{\vert\vert}$ , $\bar{\boldsymbol{B}}_{\mathrm{int}}^{\vert\vert\vert}$ | $\left[\frac{\mathrm{kg}}{\mathrm{m}^2\mathrm{s}^2}\right]$ |
 
 ## One-neighbor interactions
 
@@ -18,39 +20,36 @@ The internal force density is calculated as the sum of three types of point inte
 <img src="https://github.com/kaipartmann/Peridynamics.jl/assets/68582683/0380b1b8-4527-4f38-a20e-435a6f1c8ba1" width="250"/>
 ```
 
-One-neighbor interactions in CPD correspond to the bonds in [bond-based](@ref expl_bb) peridynamics, but there is a slightly different way to calculate the internal forces.
-
-First, the neighborhood volume is determined:
+One-neighbor interactions are identical to the bonds in [bond-based](@ref expl_bb) peridynamics, but the forces are calculated slightly differently.
+Each interaction contributes equally, independent of the distance between the points.
+This is achieved with *effective volumes*, which are defined for each discrete point $\boldsymbol{X}_k$ based on the *neighborhood volume*
 ```math
-V_\mathcal{H}^i = \beta^i \, \frac {4} {3} \, \pi \, \delta^3 \; .
+V^{\mathcal{H}}_k = \beta_k \, \frac {4} {3} \, \pi \, \delta^3 \; .
 ```
 
-Here $\beta^i\in [0,1]$ is a factor for the completeness of the neighborhood that takes incomplete point families at the surface into account (see figure 1).
+Here, $\beta_k\in [0,1]$ is the *surface effect factor*, which accounts for incomplete neighborhoods near the surface (see figure below), with $\beta_k = 1$ inside the body.
 
 ```@raw html
 <img src="https://github.com/kaipartmann/Peridynamics.jl/assets/68582683/b899c8d3-e358-4d4d-b52f-13b6c0af747b" width="350"/>
 ```
 
-Now, the effective one-neighbor volume can be calculated
+The neighborhood volume is distributed equally on all $N^{N1}_k$ one-neighbor interactions, which gives the effective one-neighbor volume
 ```math
-V_1^i = \frac{V_\mathcal{H}^i}{N_1^i}
+\hat{V}^{N1}_k = \frac{V^{\mathcal{H}}_k}{N^{N1}_k}
 ```
-with the number of interactions $N_1^i$.
-
-The internal force density is determined by
+The internal body force density depends on the relative length measures $L^{|}$ (reference) and $l^{|}$ (current):
 ```math
-    \boldsymbol{b}_1^{{\mathrm{int}},i} = \int_{\mathcal{H}_1^i} C_1 \left( \frac{l^{ij}}{L^{ij}} - 1 \right) \frac{\boldsymbol{\Delta x}^{ij}}{l^{ij}} \; \mathrm{d} V_1^i
+    \bar{\boldsymbol{B}}_{\mathrm{int}}^{|} = \int_{\mathcal{H}^{|}(\boldsymbol{X})} C_1 \left( \frac{l^{|}}{L^{|}} - 1 \right) \frac{\boldsymbol{\Delta x}^{|}}{l^{|}} \; \mathrm{d}\hat{V}^{|}
 ```
-with the parameters:
 
-| Size | Symbol |      Unit |
+| Quantity | Symbol |      Unit |
 |:--------|:-------------|:------------|
-| Neighborhood volume | $V_\mathcal{H}^i$ | $[\mathrm{m}^3]$ |
-| Neighborhood completeness   |     $\beta^i\in [0,1]$      | $[-]$ |
-| Effective one-neighbor volume   |  $V_1^i$                 | $[\mathrm{m}^3]$ |
-| Number of one-neighbor interactions   |      $N_1^i$      | $[-]$ |
-| Material constant | $C_1$ |      $[\frac{\mathrm{kg}}{\mathrm{m}^5\mathrm{s}^2}]$ |
-| Relative length measures | $L^{ij}$, $l^{ij}$ | $[\mathrm{m}]$ |
+| Neighborhood volume | $V^{\mathcal{H}}_k$ | $[\mathrm{m}^3]$ |
+| Surface effect factor   |     $\beta_k\in [0,1]$      | $[-]$ |
+| Effective one-neighbor volume   |  $\hat{V}^{N1}_k$                 | $[\mathrm{m}^3]$ |
+| Number of one-neighbor interactions   |      $N^{N1}_k$      | $[-]$ |
+| Elastic parameter | $C_1$ |      $[\frac{\mathrm{kg}}{\mathrm{m}^5\mathrm{s}^2}]$ |
+| Relative length measures | $L^{\vert}$, $l^{\vert}$ | $[\mathrm{m}]$ |
 
 
 ## Two-neighbor interactions
@@ -59,32 +58,31 @@ with the parameters:
 <img src="https://github.com/kaipartmann/Peridynamics.jl/assets/68582683/5b340634-7c3f-4ddf-a056-06c31564077c" width="250"/>
 ```
 
-For two-neighbor interactions, the deformation of the area spanned by point $i$ and two of its neighbors $j$ and $k$ is analyzed to calculate the internal force density. For this, relative area measures are defined:
+Two-neighbor interactions are triangles formed by $\boldsymbol{X}$ and two neighbors $\boldsymbol{X}^{|}$ and $\boldsymbol{X}^{||}$.
+Their contribution depends on the change of the triangle area, which is described by the relative area measures:
 
 ```math
-    A^{ijk}=\left| \boldsymbol{\Delta X}^{ij} \times \boldsymbol{\Delta X}^{ik} \right| \; , \qquad a^{ijk}=\left| \boldsymbol{\Delta x}^{ij} \times \boldsymbol{\Delta x}^{ik} \right| \; , \qquad \boldsymbol{a}^{ijk}= \boldsymbol{\Delta x}^{ij} \times \boldsymbol{\Delta x}^{ik} \; .
+    A^{||}=\left| \boldsymbol{\Delta X}^{|} \times \boldsymbol{\Delta X}^{||} \right| \; , \qquad a^{||}=\left| \boldsymbol{\Delta x}^{|} \times \boldsymbol{\Delta x}^{||} \right| \; , \qquad \boldsymbol{a}^{||}= \boldsymbol{\Delta x}^{|} \times \boldsymbol{\Delta x}^{||} \; .
 ```
 
-Other sizes needed to identify the force density are the material constant $C_2$ and the effective two-neighbor volume
+With the number of two-neighbor interactions $N^{N2}_k$, the effective two-neighbor volume is
 ```math
-    V_2^i = \frac{\left(V_\mathcal{H}^i\right)^2}{N_2^i}
+    \hat{V}^{N2}_k = \frac{\left(V^{\mathcal{H}}_k\right)^2}{N^{N2}_k}
 ```
-with the number of interactions $N_2$. 
-
-The internal force density induced by two-neighbor interactions is 
+and the internal body force density with the elastic parameter $C_2$ is
 
 ```math
-    \boldsymbol{b}_{2}^{\mathrm{int}, \, i} = 
-2 \, C_2 \int_{\mathcal{H}_2^i} \left( \frac{a^{ijk}}{A^{ijk}} - 1 \right)
-\frac{\boldsymbol{\Delta x}^{ik} \times \boldsymbol{a}^{ijk}}{a^{ijk}} \; \mathrm{d} V_2^i \; .
+    \bar{\boldsymbol{B}}_{\mathrm{int}}^{||} =
+2 \, C_2 \int_{\mathcal{H}^{||}(\boldsymbol{X})} \left( \frac{a^{||}}{A^{||}} - 1 \right)
+\frac{\boldsymbol{\Delta x}^{||} \times \boldsymbol{a}^{||}}{a^{||}} \; \mathrm{d}\hat{V}^{||} \; .
 ```
 
-| Size | Symbol |      Unit |
+| Quantity | Symbol |      Unit |
 |:--------|:-------------|:------------|
-| Relative area measures | $A^{ijk}$, $a^{ijk}$, $\boldsymbol{a}^{ijk}$ | $[\mathrm{m}^2]$ |
-| Effective two-neighbor volume   |  $V_2^i$  | $[\mathrm{m}^6]$ |
-| Number of two-neighbor interactions   |      $N_2^i$      | $[-]$ |
-| Material constant | $C_2$ |      $[\frac{\mathrm{kg}}{\mathrm{m}^9\mathrm{s}^2}]$ |
+| Relative area measures | $A^{\vert\vert}$, $a^{\vert\vert}$, $\boldsymbol{a}^{\vert\vert}$ | $[\mathrm{m}^2]$ |
+| Effective two-neighbor volume   |  $\hat{V}^{N2}_k$  | $[\mathrm{m}^6]$ |
+| Number of two-neighbor interactions   |      $N^{N2}_k$      | $[-]$ |
+| Elastic parameter | $C_2$ |      $[\frac{\mathrm{kg}}{\mathrm{m}^9\mathrm{s}^2}]$ |
 
 ## Three-neighbor interactions
 
@@ -92,30 +90,28 @@ The internal force density induced by two-neighbor interactions is
 <img src="https://github.com/kaipartmann/Peridynamics.jl/assets/68582683/e908c804-a6d4-4bf6-b75a-988f33989213" width="250"/>
 ```
 
-Three-neighbor interactions regard the volume defined by the bond vectors between point $i$ and its three neighbors $j$, $k$ and $l$:
+Three-neighbor interactions are tetrahedra formed by $\boldsymbol{X}$ and three neighbors $\boldsymbol{X}^{|}$, $\boldsymbol{X}^{||}$ and $\boldsymbol{X}^{|||}$.
+Their contribution depends on the change of the tetrahedron volume, which is described by the relative volume measures:
 
 ```math
-V^{ijkl} = \left(\boldsymbol{\Delta X}^{ij} \times \boldsymbol{\Delta X}^{ik}\right) \cdot \boldsymbol{\Delta X}^{il}  \;,\qquad
-    v^{ijkl} = \left(\boldsymbol{\Delta x}^{ij} \times \boldsymbol{\Delta x}^{ik}\right) \cdot \boldsymbol{\Delta x}^{il}  \;.
+V^{|||} = \left(\boldsymbol{\Delta X}^{|} \times \boldsymbol{\Delta X}^{||}\right) \cdot \boldsymbol{\Delta X}^{|||}  \;,\qquad
+    v^{|||} = \left(\boldsymbol{\Delta x}^{|} \times \boldsymbol{\Delta x}^{||}\right) \cdot \boldsymbol{\Delta x}^{|||}  \;.
 ```
-Additionally, the effective three-neighbor volume
+The effective three-neighbor volume is
 ```math
-    V_3^i = \frac{ \left(V_\mathcal{H}^i\right)^3}{N_3^i} \; .
+    \hat{V}^{N3}_k = \frac{ \left(V^{\mathcal{H}}_k\right)^3}{N^{N3}_k} \; .
 ```
-is defined.
-For the internal force density of three-neighbor interactions, the equation
+With the elastic parameter $C_3$, the internal body force density is
 
 ```math
-\boldsymbol{b}_{3}^{\mathrm{int}, \, i} = 
-3 \, C_3 \int_{\mathcal{H}_3^i} \left( \frac{\left|{v^{ijkl}}\right|}{\left|{V^{ijkl}}\right|} - 1 \right)
-\frac{\left(\boldsymbol{\Delta x}^{ik} \times \boldsymbol{\Delta x}^{il}\right) v^{ijkl}}{\left|{v^{ijkl}}\right|} \; \mathrm{d} V_3^i
+\bar{\boldsymbol{B}}_{\mathrm{int}}^{|||} =
+3 \, C_3 \int_{\mathcal{H}^{|||}(\boldsymbol{X})} \left( \frac{\left|{v^{|||}}\right|}{\left|{V^{|||}}\right|} - 1 \right)
+\frac{\left(\boldsymbol{\Delta x}^{||} \times \boldsymbol{\Delta x}^{|||}\right) v^{|||}}{\left|{v^{|||}}\right|} \; \mathrm{d}\hat{V}^{|||}
 ```
 
-with the material constant $C_3$ is used.
-
-| Size | Symbol |      Unit |
+| Quantity | Symbol |      Unit |
 |:--------|:-------------|:------------|
-| Relative volume measures | $V^{ijkl}$, $v^{ijkl}$ | $[\mathrm{m}^3]$ |
-| Effective three-neighbor volume |  $V_3^i$ | $[\mathrm{m}^9]$ |
-| Number of three-neighbor interactions |      $N_3^i$      | $[-]$ |
-| Material constant | $C_3$ |      $[\frac{\mathrm{kg}}{\mathrm{m}^{13}\mathrm{s}^2}]$ |
+| Relative volume measures | $V^{\vert\vert\vert}$, $v^{\vert\vert\vert}$ | $[\mathrm{m}^3]$ |
+| Effective three-neighbor volume |  $\hat{V}^{N3}_k$ | $[\mathrm{m}^9]$ |
+| Number of three-neighbor interactions |      $N^{N3}_k$      | $[-]$ |
+| Elastic parameter | $C_3$ |      $[\frac{\mathrm{kg}}{\mathrm{m}^{13}\mathrm{s}^2}]$ |

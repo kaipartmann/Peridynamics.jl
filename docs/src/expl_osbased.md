@@ -1,36 +1,40 @@
 # [Ordinary state-based peridynamics](@id expl_osb)
 
-The state-based peridynamics formulation considers not only the deformation of the bonds of one material point, but also the states of all neighbors to calculate the internal force density $\boldsymbol{b}^{\mathrm{int},i}$ as
+In ordinary state-based peridynamics, also called *linear peridynamic solid* (LPS) [Silling2007](@cite), the force of a bond also depends on the deformation of all other bonds in the neighborhood.
+This allows two material parameters, the bulk modulus $K$ and the shear modulus $G$, and thus any Poisson's ratio.
+The formulation is called *ordinary*, because the force vector states are parallel to the bond.
+The internal body force density is
 ```math
-\boldsymbol{b}^{\mathrm{int},i} = \boldsymbol{b}^{\mathrm{int}} (\boldsymbol{X}^i,t) = \int_{\mathcal{H}_i} \boldsymbol{t}^i - \boldsymbol{t}^j \; \mathrm{d}V^j \; ,
+\bar{\boldsymbol{B}}_{\mathrm{int}}(t,\boldsymbol{X}) = \int_{\mathcal{H}(\boldsymbol{X})} \left( \boldsymbol{t}(t,\boldsymbol{X},\boldsymbol{X}') - \boldsymbol{t}(t,\boldsymbol{X}',\boldsymbol{X}) \right) \mathrm{d}V' \; ,
 ```
-with the force vector states $\boldsymbol{t}^i=\boldsymbol{t}(\boldsymbol{\Delta X}^{ij}, t)$ and $\boldsymbol{t}^j=\boldsymbol{t}(-\boldsymbol{\Delta X}^{ij}, t)$, which characterize the state of each bond at time $t$ [Silling2007](@cite).
-To determine the force vector states, the weighted volume $m_i$ is calculated first as
-```math
-m_i = m \left( \boldsymbol{X}^i \right) = \int_{\mathcal{H}_i} \omega \, | \boldsymbol{\Delta X}^{ij} |^2 \, \mathrm{d} V^j \; .
-```
-Here, $\omega$ is the influence function that gives a greater influence to neighbors near the root point. [Silling2007](@cite)
-Then the dilatation $\theta_i$ is needed, which is defined with the weighted volume $m_i$ as
-```math
-\theta_i = \theta \left( \boldsymbol{X}^i \right) = \frac{3}{m_i} \int_{\mathcal{H}_i} \omega \, | \boldsymbol{\Delta X}^{ij} | \, \left( |\boldsymbol{\Delta x}^{ij}|-|\boldsymbol{\Delta X}^{ij}| \right) \mathrm{d} V^j \; .
-```
-With the previously determined variables, the force vector state $\boldsymbol{t}^i$ is defined as 
-```math
-\boldsymbol{t}^i \left( \boldsymbol{\Delta X}^{ij} \right) = \frac{K \, \theta_i}{m_i} \, \omega \, | \boldsymbol{\Delta X}^{ij} | + \frac{15 \, G}{m_i} \, \omega \, \left( |\boldsymbol{\Delta x}^{ij}|-|\boldsymbol{\Delta X}^{ij}| - \frac{\theta_i \, |\boldsymbol{\Delta X}^{ij}|}{3} \right) \; .
-```
-with shear modulus $G$ and bulk modulus $K$ [Silling2007](@cite).
+with the force vector states $\boldsymbol{t}(t,\boldsymbol{X},\boldsymbol{X}')$ and $\boldsymbol{t}(t,\boldsymbol{X}',\boldsymbol{X})$ [Silling2007](@cite).
 
-| Size | Symbol |      Unit |
+First, the *weighted volume* is calculated, which only depends on the reference configuration and normalizes the following quantities:
+```math
+m(\boldsymbol{X}) = \int_{\mathcal{H}(\boldsymbol{X})} \omega \, | \boldsymbol{\Delta X} |^2 \, \mathrm{d} V' \; .
+```
+Here, $\omega$ is the *kernel function*, also called *influence function*, which weights the neighbors [Silling2007](@cite).
+The *dilatation* is a nonlocal measure of the volume change around $\boldsymbol{X}$:
+```math
+\theta(t,\boldsymbol{X}) = \frac{3}{m(\boldsymbol{X})} \int_{\mathcal{H}(\boldsymbol{X})} \omega \, | \boldsymbol{\Delta X} | \, \left( |\boldsymbol{\Delta x}|-|\boldsymbol{\Delta X}| \right) \mathrm{d} V' \; .
+```
+With these quantities, the force vector state is
+```math
+\boldsymbol{t}(t,\boldsymbol{X},\boldsymbol{X}') = \left[ \frac{3 \, K \, \theta(t,\boldsymbol{X})}{m(\boldsymbol{X})} \, \omega \, | \boldsymbol{\Delta X} | + \frac{15 \, G}{m(\boldsymbol{X})} \, \omega \, \left( |\boldsymbol{\Delta x}|-|\boldsymbol{\Delta X}| - \frac{\theta(t,\boldsymbol{X}) \, |\boldsymbol{\Delta X}|}{3} \right) \right] \frac{\boldsymbol{\Delta x}}{|\boldsymbol{\Delta x}|} \; .
+```
+The first term describes the volume change and is controlled by $K$, the second term the change of shape, controlled by $G$ [Silling2007](@cite).
+
+| Quantity | Symbol |      Unit |
 |:--------|:-------------|:------------|
-| Internal force density | $\boldsymbol{b}^{\mathrm{int},i}$ | $\left[\frac{\mathrm{kg}}{\mathrm{m}^2\mathrm{s}^2}\right]$ |
-| Force vector state | $ \boldsymbol{t}^i $ | $\left[\frac{\mathrm{kg}}{\mathrm{m}^5\mathrm{s}^2}\right]$ |
-| Volume of point $j$ | $V^j$ | $\left[\mathrm{m}^3\right]$
-| Bond in $\mathcal{B}_0$ |      $\boldsymbol{\Delta X}^{ij}$     | $[\mathrm{m}]$ |
-| Bond in $\mathcal{B}_t$ |      $\boldsymbol{\Delta x}^{ij}$     | $[\mathrm{m}]$ |
-| Bond length in $\mathcal{B}_0$ |      $\left\|\boldsymbol{\Delta X}^{ij}\right\|$     | $[\mathrm{m}]$ |
-| Bond length in $\mathcal{B}_t$ |      $\left\|\boldsymbol{\Delta x}^{ij}\right\|$     | $[\mathrm{m}]$ |
-| Influence function | $\omega$ |      $[-]$ |
-| Weighted volume |  $ m_i $ | $\left[\mathrm{m}^5\right]$ |
-| Dilatation | $\theta_i$ |      $[-]$ |
+| Internal body force density | $\bar{\boldsymbol{B}}_{\mathrm{int}}$ | $\left[\frac{\mathrm{kg}}{\mathrm{m}^2\mathrm{s}^2}\right]$ |
+| Force vector state | $\boldsymbol{t}$ | $\left[\frac{\mathrm{kg}}{\mathrm{m}^5\mathrm{s}^2}\right]$ |
+| Volume of point $\boldsymbol{X}'$ | $V'$ | $\left[\mathrm{m}^3\right]$
+| Bond in reference configuration |      $\boldsymbol{\Delta X}$     | $[\mathrm{m}]$ |
+| Bond in current configuration |      $\boldsymbol{\Delta x}$     | $[\mathrm{m}]$ |
+| Bond length in reference configuration |      $\left\|\boldsymbol{\Delta X}\right\|$     | $[\mathrm{m}]$ |
+| Bond length in current configuration |      $\left\|\boldsymbol{\Delta x}\right\|$     | $[\mathrm{m}]$ |
+| Kernel function (influence function) | $\omega$ |      $[-]$ |
+| Weighted volume |  $m$ | $\left[\mathrm{m}^5\right]$ |
+| Dilatation | $\theta$ |      $[-]$ |
 | Shear modulus |      $G$      | $\left[\frac{\mathrm{kg}}{\mathrm{m}\mathrm{s}^2}\right]$ |
 | Bulk modulus |      $K$      | $\left[\frac{\mathrm{kg}}{\mathrm{m}\mathrm{s}^2}\right]$ |
